@@ -126,6 +126,21 @@ ERROR_MARKERS = (
 
 CHECK_INTERVAL = 300  # 后台每 5 分钟看一次是否该写
 
+# 用电脑的那些输出不是日常，不进日记：命令回显、路径、退出码、截图说明
+COMPUTER_MARKERS = (
+    "[退出码", "退出码", "exit code", "刚做完：", "刚做完，看一眼屏幕",
+    "pc_shell", "pc_open", "pc_read_file", "pc_write_file", "pc_list_dir",
+    "pc_find", "pc_screenshot", "pc_send_file", "pc_send_folder",
+    "powershell", "PowerShell", "cmd.exe", "pwsh",
+    "Get-Process", "Get-ChildItem", "Start-Process", "Select-Object",
+    "已启动", "打开了网址", "截了张屏", "屏幕截图", "已打开",
+    "C:\\", "D:\\", "E:\\", "F:\\", ".ps1", ".bat", ".exe",
+    "工作目录", "文件路径", "标准输出", "标准错误", "stdout", "stderr",
+    "命令输出", "调用工具", "执行命令",
+)
+
+PC_TURN_KEY = "pcagent_used"
+
 
 class DiaryStar(Star):
     def __init__(self, context: Context, config: dict = None):
@@ -205,6 +220,30 @@ class DiaryStar(Star):
         # 问她心情的那些话，也不进日记
         if any(p in t for p in MOOD_ASK_PATTERNS):
             return True
+        return False
+
+    def _pc_turn(self, event: AstrMessageEvent) -> bool:
+        """这一轮是不是动过电脑（电脑插件打的标记）。"""
+        try:
+            return bool(event.get_extra(PC_TURN_KEY, False))
+        except Exception:
+            return False
+
+    def _is_computer_noise(self, text: str) -> bool:
+        """用电脑的痕迹不进日记：命令回显、路径、退出码、截图说明。"""
+        if not bool(self._cfg("ignore_computer_use", True)):
+            return False
+        t = (text or "").strip()
+        if not t:
+            return False
+        for marker in COMPUTER_MARKERS:
+            if marker in t:
+                return True
+        extra = str(self._cfg("ignore_computer_words", "") or "")
+        for word in extra.replace("，", ",").split(","):
+            word = word.strip()
+            if word and word in t:
+                return True
         return False
 
     def _mark_admin_turn(self, event: AstrMessageEvent) -> None:
@@ -632,7 +671,13 @@ class DiaryStar(Star):
     async def on_message(self, event: AstrMessageEvent):
         try:
             text = (getattr(event, "message_str", "") or "").strip()
-            if text and not self._is_command_noise(text) and self._should_record(event):
+            if (
+                text
+                and not self._is_command_noise(text)
+                and not self._is_computer_noise(text)
+                and not self._pc_turn(event)
+                and self._should_record(event)
+            ):
                 umo = getattr(event, "unified_msg_origin", None) or event.get_session_id()
                 uid = str(event.get_sender_id() or "")
                 if self._is_owner(event):
@@ -660,6 +705,10 @@ class DiaryStar(Star):
                 return
             if not self._should_record(event):
                 return
+            # 这一轮动过电脑：命令回显、截图说明那些都不是聊天
+            if self._pc_turn(event):
+                logger.debug("[diary] 这一轮用过电脑，回复不记")
+                return
             # 指令的回复（/亲密度、/help 的输出）不算聊天
             if self._is_command_noise(getattr(event, "message_str", "") or ""):
                 return
@@ -679,6 +728,10 @@ class DiaryStar(Star):
             # 报错提示不是她说过的话
             if any(marker in text for marker in ERROR_MARKERS):
                 logger.debug("[diary] 跳过报错提示，不记进素材")
+                return
+            # 用电脑的输出也不是她说过的话
+            if self._is_computer_noise(text):
+                logger.debug("[diary] 跳过电脑操作输出，不记进素材")
                 return
 
             umo = getattr(event, "unified_msg_origin", None) or event.get_session_id()
