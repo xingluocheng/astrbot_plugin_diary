@@ -97,7 +97,7 @@ help: |-
   1.2.0　新增启动补写；只记主人的私聊
   1.1.0　去掉全部指令改为全自动；日记改存桌面，启动时自动重建文件夹
   1.0.0　首个版本：定时写日记、注入上下文、指令查看
-version: 1.5.9
+version: 1.6.0
 author: 大肥鱼
 repo: https://github.com/xingluocheng/astrbot_plugin_diary
 astrbot_version: ">=4.17.0"
