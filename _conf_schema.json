@@ -35,9 +35,20 @@
     "default": 120,
     "hint": "太长会超模型上下文，也贵。超出的部分只取最近的。"
   },
-  "inject_enabled": {
-    "description": "把日记注入上下文",
+  "ignore_computer_use": {
+    "description": "不记用电脑的那些内容",
     "type": "bool",
+    "default": true,
+    "hint": "开着，跑命令、开软件、截图这些痕迹不会进日记素材：命令回显、退出码、文件路径、截图说明都跳过。"
+  },
+  "ignore_computer_words": {
+    "description": "额外要排除的电脑相关词",
+    "type": "string",
+    "default": "",
+    "hint": "英文逗号分隔。默认已经排掉了路径、exit code、PowerShell 这些，想再加词填这里。"
+  },
+  "inject_enabled": {
+    "description": "把日记注入上下文",    "type": "bool",
     "default": true,
     "hint": "开着，她聊天时才能真的想起来。关掉就只是单纯记录。"
   },
