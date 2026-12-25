@@ -1,4 +1,4 @@
-name: astrbot_plugin_diary
+﻿name: astrbot_plugin_diary
 display_name: 大肥鱼的日记
 short_desc: 记主人的对话，亲密度够的人也记；启动补写，聊天时还会想起来
 desc: |-
@@ -11,7 +11,7 @@ desc: |-
   两处触发：**AstrBot 每次启动**后攒够条数就补写一篇；运行中每隔十几到几十小时
   再写一篇。
 
-  日记存在桌面「大肥鱼日记（不要删除）」文件夹，一天一个 markdown，直接打开就能读。
+  日记存在插件数据目录（data/plugin_data/astrbot_plugin_diary/diary），一天一个 markdown。
   文件夹被误删也没关系，下次启动自动重建。
 
   写完之后，最近几篇日记会进入她的上下文，下次聊天她"记得"发生过的事。
@@ -97,7 +97,7 @@ help: |-
   1.2.0　新增启动补写；只记主人的私聊
   1.1.0　去掉全部指令改为全自动；日记改存桌面，启动时自动重建文件夹
   1.0.0　首个版本：定时写日记、注入上下文、指令查看
-version: 1.6.0
+version: 1.6.1
 author: 大肥鱼
 repo: https://github.com/xingluocheng/astrbot_plugin_diary
 astrbot_version: ">=4.17.0"
