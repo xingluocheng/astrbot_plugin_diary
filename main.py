@@ -15,6 +15,11 @@ from astrbot.api.event.filter import EventMessageType
 from astrbot.api.message_components import Plain
 from astrbot.api.star import Context, Star, StarTools
 
+try:
+    from astrbot.core.agent.message import TextPart
+except Exception:  # 老版本 AstrBot 没有这个模块时跳过注入
+    TextPart = None  # type: ignore[assignment]
+
 from . import writer
 from .storage import DiaryStore
 
@@ -51,14 +56,9 @@ def resolve_desktop() -> Path:
 
 
 def ensure_diary_folder() -> Path:
-    """每次启动都检查一次：没有就建。"""
-    folder = resolve_desktop() / DIARY_FOLDER_NAME
-    try:
-        folder.mkdir(parents=True, exist_ok=True)
-    except Exception as exc:
-        logger.warning(f"[diary] 桌面日记文件夹建不出来（{exc}），先退回数据目录")
-        folder = Path(StarTools.get_data_dir(PLUGIN_NAME)) / "diary"
-        folder.mkdir(parents=True, exist_ok=True)
+    """日记持久化在插件数据目录下：data/plugin_data/astrbot_plugin_diary/diary。"""
+    folder = Path(StarTools.get_data_dir(PLUGIN_NAME)) / "diary"
+    folder.mkdir(parents=True, exist_ok=True)
     return folder
 
 
@@ -810,6 +810,17 @@ class DiaryStar(Star):
                 if used >= limit:
                     break
             block = "\n\n".join(chunks)
-            req.system_prompt = (req.system_prompt or "") + "\n\n" + block
+            if TextPart is None:
+                logger.debug("[diary] 当前 AstrBot 没有 TextPart，跳过日记注入")
+                return
+            try:
+                part = TextPart(text=block).mark_as_temp()
+            except Exception:
+                part = TextPart(text=block)
+            parts = getattr(req, "extra_user_content_parts", None)
+            if parts is None:
+                parts = []
+                req.extra_user_content_parts = parts
+            parts.append(part)
         except Exception as exc:
             logger.debug(f"[diary] 注入失败：{exc}")
