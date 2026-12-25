@@ -1,4 +1,9 @@
-# 更新记录
+﻿# 更新记录
+
+## 1.6.1 — 2026-12-25
+
+- 审核修复：日记目录改到插件数据目录 data/plugin_data/astrbot_plugin_diary/diary，不再写用户桌面
+- 审核修复：日记注入改用 extra_user_content_parts + mark_as_temp()，不再拼接 system_prompt，不再破坏提示词缓存
 
 ## 1.6.0 — 2026-12-12
 - **用电脑的那些内容不进日记**：跑命令、开软件、截图这些痕迹不再被写进日记素材
