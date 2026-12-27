@@ -5,6 +5,12 @@
     "default": true,
     "hint": "关掉后不再自动写日记，也不会注入上下文；指令仍然可用。"
   },
+  "desktop_folder": {
+    "description": "★ 记忆（日记）存在桌面上",
+    "type": "bool",
+    "default": true,
+    "hint": "打开时日记文件夹放桌面「大肥鱼日记（不要删除）」；关掉后改存插件数据目录 diary 里，桌面上不再出现。已写好的旧日记不会被搬走。"
+  },
   "owner_ids": {
     "description": "① 主人的 QQ（改成你自己的号）",
     "type": "string",
