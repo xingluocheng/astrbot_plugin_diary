@@ -50,8 +50,8 @@ def resolve_desktop() -> Path:
     return home
 
 
-def ensure_diary_folder(on_desktop: bool = True) -> Path:
-    """每次启动都检查一次：没有就建。on_desktop=False 时落在插件数据目录。"""
+def ensure_diary_folder(on_desktop: bool = False) -> Path:
+    """每次启动都检查一次：没有就建。默认落在插件数据目录，on_desktop=True 时才放桌面。"""
     if on_desktop:
         folder = resolve_desktop() / DIARY_FOLDER_NAME
         try:
@@ -86,7 +86,7 @@ DEFAULTS = {
     "ignore_commands": True,
     "record_self": True,
     "owner_folder": "与主人的美好记忆",
-    "desktop_folder": True,
+    "desktop_folder": False,
 }
 
 # 这些是机器人指令，不该进日记素材
@@ -151,7 +151,7 @@ class DiaryStar(Star):
         self.config = config if config is not None else {}
         data_dir = Path(StarTools.get_data_dir(PLUGIN_NAME))
         self.plugin_data_dir = data_dir.parent
-        self.diary_root = ensure_diary_folder(bool(self._cfg("desktop_folder", True)))
+        self.diary_root = ensure_diary_folder(bool(self._cfg("desktop_folder", False)))
         logger.info(f"[diary] 日记目录：{self.diary_root}")
         self.store = DiaryStore(
             data_dir, self.diary_root, owner_folder=str(self._cfg("owner_folder", "") or "")
