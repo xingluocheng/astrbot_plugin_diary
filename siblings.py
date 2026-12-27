@@ -42,7 +42,7 @@ SIBLINGS: dict[str, tuple[str, str]] = {
     ),
 }
 
-# 全局只提示一次用的标记文件（放在 plugin_data 根目录，六个插件共用）
+# 只提示一次用的标记文件（写在本插件自己的数据目录里；判定时六个目录都看一遍）
 FLAG_NAME = ".xs_siblings_notice_v1"
 
 
@@ -64,8 +64,27 @@ def _plugin_data_root() -> Path:
         return root
 
 
+def _this_plugin_name() -> str:
+    """本文件所在插件目录名，也就是 AstrBot 给这个插件分配的数据目录名。"""
+    return Path(__file__).resolve().parent.name
+
+
 def _flag_path() -> Path:
-    return _plugin_data_root() / FLAG_NAME
+    """标记文件放在本插件自己的数据目录：data/plugin_data/<插件名>/"""
+    return _plugin_data_root() / _this_plugin_name() / FLAG_NAME
+
+
+def _any_flag_exists() -> bool:
+    """六个插件里任意一份标记存在，都算已经提示过（整组只提示一次）。"""
+    root = _plugin_data_root()
+    names = set(SIBLINGS) | {_this_plugin_name()}
+    for name in names:
+        try:
+            if (root / name / FLAG_NAME).exists():
+                return True
+        except OSError:
+            continue
+    return False
 
 
 def installed_plugin_dirs() -> set[str]:
@@ -162,7 +181,7 @@ async def _send_to_owner(context, text: str) -> bool:
 async def _run(context) -> None:
     try:
         flag = _flag_path()
-        if flag.exists():
+        if _any_flag_exists():
             return
         missing = missing_siblings()
         if not missing:
