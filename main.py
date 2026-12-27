@@ -15,11 +15,6 @@ from astrbot.api.event.filter import EventMessageType
 from astrbot.api.message_components import Plain
 from astrbot.api.star import Context, Star, StarTools
 
-try:
-    from astrbot.core.agent.message import TextPart
-except Exception:  # 老版本 AstrBot 没有这个模块时跳过注入
-    TextPart = None  # type: ignore[assignment]
-
 from . import writer
 from .storage import DiaryStore
 
@@ -55,8 +50,15 @@ def resolve_desktop() -> Path:
     return home
 
 
-def ensure_diary_folder() -> Path:
-    """日记持久化在插件数据目录下：data/plugin_data/astrbot_plugin_diary/diary。"""
+def ensure_diary_folder(on_desktop: bool = True) -> Path:
+    """每次启动都检查一次：没有就建。on_desktop=False 时落在插件数据目录。"""
+    if on_desktop:
+        folder = resolve_desktop() / DIARY_FOLDER_NAME
+        try:
+            folder.mkdir(parents=True, exist_ok=True)
+            return folder
+        except Exception as exc:
+            logger.warning(f"[diary] 桌面日记文件夹建不出来（{exc}），先退回数据目录")
     folder = Path(StarTools.get_data_dir(PLUGIN_NAME)) / "diary"
     folder.mkdir(parents=True, exist_ok=True)
     return folder
@@ -84,6 +86,7 @@ DEFAULTS = {
     "ignore_commands": True,
     "record_self": True,
     "owner_folder": "与主人的美好记忆",
+    "desktop_folder": True,
 }
 
 # 这些是机器人指令，不该进日记素材
@@ -148,7 +151,7 @@ class DiaryStar(Star):
         self.config = config if config is not None else {}
         data_dir = Path(StarTools.get_data_dir(PLUGIN_NAME))
         self.plugin_data_dir = data_dir.parent
-        self.diary_root = ensure_diary_folder()
+        self.diary_root = ensure_diary_folder(bool(self._cfg("desktop_folder", True)))
         logger.info(f"[diary] 日记目录：{self.diary_root}")
         self.store = DiaryStore(
             data_dir, self.diary_root, owner_folder=str(self._cfg("owner_folder", "") or "")
@@ -164,6 +167,11 @@ class DiaryStar(Star):
             self._startup_task = asyncio.create_task(self._startup_write())
         except Exception as exc:
             logger.debug(f"[diary] 启动补写任务没起来：{exc}")
+
+    async def initialize(self):
+        from .siblings import notice_once
+
+        notice_once(self.context)
 
     # ------------------------------------------------------------- 基础
     def _is_owner(self, event: AstrMessageEvent) -> bool:
@@ -810,17 +818,6 @@ class DiaryStar(Star):
                 if used >= limit:
                     break
             block = "\n\n".join(chunks)
-            if TextPart is None:
-                logger.debug("[diary] 当前 AstrBot 没有 TextPart，跳过日记注入")
-                return
-            try:
-                part = TextPart(text=block).mark_as_temp()
-            except Exception:
-                part = TextPart(text=block)
-            parts = getattr(req, "extra_user_content_parts", None)
-            if parts is None:
-                parts = []
-                req.extra_user_content_parts = parts
-            parts.append(part)
+            req.system_prompt = (req.system_prompt or "") + "\n\n" + block
         except Exception as exc:
             logger.debug(f"[diary] 注入失败：{exc}")
